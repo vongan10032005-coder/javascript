@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Sách Công Việc</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-top: 60px;
+        }
+        .navbar {
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            color: white !important;
+        }
+        .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            transition: color 0.3s;
+        }
+        .nav-link:hover {
+            color: white !important;
+        }
+        .container {
+            margin-top: 30px;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+        .task-card {
+            border-left: 5px solid #667eea;
+            margin-bottom: 15px;
+            transition: transform 0.2s;
+        }
+        .task-card:hover {
+            transform: translateX(5px);
+        }
+        .badge-id {
+            background: #667eea;
+            color: white;
+            font-family: monospace;
+            font-size: 0.8rem;
+            cursor: pointer;
+            padding: 5px 8px;
+            border-radius: 5px;
+        }
+        .badge-id:hover {
+            background: #764ba2;
+        }
+        .priority-high {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .priority-medium {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        .priority-low {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .status-pending {
+            background: #e7d4f5;
+            color: #667eea;
+        }
+        .status-completed {
+            background: #d4edda;
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="bi bi-check2-square"></i> To-Do App</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="/">Trang Chủ</a>
+                    <a class="nav-link" href="/login">Đăng Nhập</a>
+                    <a class="nav-link" href="/register">Đăng Ký</a>
+                    <a class="nav-link" href="/dashboard">Dashboard</a>
+                    <a class="nav-link" href="/tasks">Danh Sách Task</a>
+                    <a class="nav-link" href="/users">Danh Sách User</a>
+                    <a class="nav-link" href="/assign">Phân Công</a>
+                    <a class="nav-link" href="/register-admin">Tạo Admin</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 class="mb-4"><i class="bi bi-list-check"></i> Danh Sách Tất Cả Công Việc</h1>
+        
+        <div id="taskList"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        async function loadAllTasks() {
+            try {
+                const response = await fetch('/api/tasks/all');
+                const data = await response.json();
+
+                const taskList = document.getElementById('taskList');
+                
+                if (!data.success || !data.data || data.data.length === 0) {
+                    taskList.innerHTML = `
+                        <div class="alert alert-info" role="alert">
+                            <i class="bi bi-info-circle"></i> Không có công việc nào.
+                        </div>
+                    `;
+                    return;
+                }
+
+                taskList.innerHTML = data.data.map(task => `
+                    <div class="card task-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h5 class="card-title">${task.title}</h5>
+                                    <p class="card-text text-muted">${task.description || 'Không có mô tả'}</p>
+                                    <div class="mb-2">
+                                        <small><strong>Ưu tiên:</strong> <span class="priority-${task.priority}">${task.priority}</span></small><br>
+                                        <small><strong>Tạo bởi:</strong> ${task.creator ? task.creator.username || task.creator._id : 'Unknown'}</small><br>
+                                        <small><strong>Trạng thái:</strong> 
+                                            <span class="badge ${task.isCompleted ? 'status-completed' : 'status-pending'}">
+                                                ${task.isCompleted ? 'Hoàn thành ✓' : 'Chưa hoàn thành'}
+                                            </span>
+                                        </small><br>
+                                        ${task.dueDate ? `<small><strong>Hạn chót:</strong> ${new Date(task.dueDate).toLocaleDateString('vi-VN')}</small><br>` : ''}
+                                        <small><strong>Người được phân công:</strong> ${task.assignees ? task.assignees.length : 0} người</small>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge-id" onclick="copyTaskId('${task._id}')">
+                                        <i class="bi bi-copy"></i> ${task._id}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('taskList').innerHTML = `
+                    <div class="alert alert-danger" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i> Lỗi: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function copyTaskId(taskId) {
+            navigator.clipboard.writeText(taskId).then(() => {
+                alert('✅ Đã copy Task ID: ' + taskId);
+            }).catch(() => {
+                alert('❌ Không thể copy. Hãy copy thủ công: ' + taskId);
+            });
+        }
+
+        // Load tasks on page load và auto-refresh mỗi 10 giây
+        loadAllTasks();
+        setInterval(loadAllTasks, 10000);
+    </script>
+</body>
+</html>
